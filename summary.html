@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Mangalam Launch Tracker — Executive Summary</title>
+<style>
+:root{
+  --navy:#0F2A4A; --navy-light:#1E4470; --teal:#0E7C7B; --amber:#C8862B;
+  --red:#B3402E; --red-dark:#8C2F21; --red-light:#FBEAE6;
+  --ink:#1B2430; --muted:#647186; --line:#E2E6EC; --line-med:#CBD2DC;
+  --bg:#F6F7F9; --card:#FFFFFF; --r:10px; --r-lg:14px;
+  --shadow-sm:0 1px 3px rgba(15,42,74,.08); --shadow-md:0 4px 16px rgba(15,42,74,.10);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+.topbar{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-light) 100%);color:#fff;padding:18px 28px;display:flex;justify-content:space-between;align-items:center;box-shadow:var(--shadow-md);flex-wrap:wrap;gap:10px}
+.topbar h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+.topbar .sub{font-size:11px;opacity:.75;margin-top:2px}
+.topbar a.nav-link{color:#fff;opacity:.85;text-decoration:none;font-size:12.5px;font-weight:600;border:1px solid rgba(255,255,255,.4);padding:7px 14px;border-radius:8px}
+.topbar a.nav-link:hover{opacity:1;background:rgba(255,255,255,.08)}
+.wrap{max-width:1500px;margin:0 auto;padding:24px 28px 60px}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px}
+.kpi-card{background:var(--card);border-radius:var(--r-lg);border:1px solid var(--line);box-shadow:var(--shadow-sm);padding:16px 18px}
+.kpi-card .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;margin-bottom:6px}
+.kpi-card .val{font-size:26px;font-weight:800;color:var(--navy);line-height:1}
+.kpi-card .val.alert{color:var(--red-dark)}
+.kpi-card .sub{font-size:11px;color:var(--muted);margin-top:4px}
+.card{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);border:1px solid var(--line);padding:20px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.filters select, .filters input{padding:8px 11px;border:1px solid var(--line-med);border-radius:8px;font-size:12.5px;font-family:inherit;background:#fff}
+.filters input[type="text"]{flex:1;min-width:200px}
+.filters .count{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{text-align:left;padding:9px 10px;background:var(--bg);color:var(--muted);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+thead th:hover{color:var(--navy)}
+thead th .arrow{font-size:9px;opacity:.5;margin-left:3px}
+tbody td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:hover{background:#FAFBFC}
+tbody tr.is-overdue{background:#FFFBF8}
+.proj-name{font-weight:700;color:var(--navy)}
+.dept-chip{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;display:inline-block;white-space:nowrap}
+.badge{font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;display:inline-block;white-space:nowrap}
+.badge-done{background:#E3F6E9;color:#1E7A3F}
+.badge-pending{background:#FFF4E1;color:#A86A0B}
+.badge-wip{background:#E5F0FF;color:#1453B8}
+.badge-nil{background:#EEE;color:#888}
+.badge-overdue{background:var(--red-light);color:var(--red-dark)}
+.delay-ontime{color:#1E7A3F;font-weight:700}
+.delay-late{color:var(--red-dark);font-weight:700}
+.delay-none{color:var(--muted)}
+.proj-progress-track{height:5px;border-radius:4px;background:var(--bg);border:1px solid var(--line);overflow:hidden;width:70px;display:inline-block;vertical-align:middle;margin-right:6px}
+.proj-progress-fill{height:100%;border-radius:4px;background:var(--teal)}
+.empty-state{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-state .ico{font-size:36px;margin-bottom:10px}
+.empty-state .ttl{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:4px}
+.loading{text-align:center;padding:60px;color:var(--muted)}
+.readonly-tag{font-size:11px;color:var(--muted);background:#fff;border:1px solid var(--line-med);border-radius:20px;padding:4px 12px;display:inline-flex;align-items:center;gap:5px}
+@media (max-width:640px){.wrap{padding:16px}table{font-size:11px}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>📊 Mangalam Launch Tracker — Executive Summary</h1>
+    <div class="sub">All projects · all activities · read-only</div>
+  </div>
+  <a class="nav-link" href="index.html">← Project Workspaces</a>
+</div>
+
+<div class="wrap" id="app">
+  <div class="loading">Loading…</div>
+</div>
+
+<script>
+/* ============================================================
+   CONFIG — same backend as index.html
+   ============================================================ */
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzo1fSjd-c4o5P7qVv1Cz8gNaJyQKoNcvZgyYP_7xPJneNvhNqIdA9u0z1GAORHhCUY/exec';
+
+const DEPT_COLORS = {
+  'Legal':{bg:'#E8ECF3',fg:'#0F2A4A'}, 'Liaisoning':{bg:'#E1F2F1',fg:'#0E7C7B'},
+  'D&D':{bg:'#FCEFDC',fg:'#A8690F'}, 'Engineering':{bg:'#EFE6FB',fg:'#6B3FA0'},
+  'Sales':{bg:'#FBE7E3',fg:'#B3402E'}, 'RERA':{bg:'#E1EFFB',fg:'#1568A8'}
+};
+
+let STATE = {
+  projects: [],
+  activities: [],
+  sortKey: 'planned_date',
+  sortDir: 'asc',
+  filterProject: '',
+  filterDept: '',
+  filterStatus: '',
+  searchText: ''
+};
+
+function apiConfigured(){
+  return APPS_SCRIPT_URL && APPS_SCRIPT_URL.indexOf('PASTE_YOUR') === -1;
+}
+async function apiGet(action, params){
+  if(!apiConfigured()) return null;
+  const qs = new URLSearchParams(Object.assign({action:action}, params)).toString();
+  const res = await fetch(APPS_SCRIPT_URL + '?' + qs);
+  return await res.json();
+}
+
+async function init(){
+  if(!apiConfigured()){
+    document.getElementById('app').innerHTML = '<div class="card"><div class="empty-state">' +
+      '<div class="ico">🔌</div><div class="ttl">Backend not connected</div>' +
+      '<div>Paste your Apps Script Web App URL into <code>APPS_SCRIPT_URL</code> at the top of this file.</div>' +
+      '</div></div>';
+    return;
+  }
+  const [projRes, actRes] = await Promise.all([
+    apiGet('projects', {}),
+    apiGet('list', {})   // no project filter -> every activity, every project
+  ]);
+  STATE.projects = (projRes && projRes.ok) ? projRes.projects : [];
+  STATE.activities = (actRes && actRes.ok) ? actRes.activities : [];
+  render();
+}
+
+/* ---------------- Helpers ---------------- */
+function fmt(d){
+  if(!d) return '—';
+  const dt = new Date(d+'T00:00:00');
+  if(isNaN(dt)) return d;
+  return dt.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+}
+function daysUntil(d){
+  if(!d) return null;
+  const dt = new Date(d+'T00:00:00'); const now = new Date(); now.setHours(0,0,0,0);
+  return Math.round((dt-now)/86400000);
+}
+function statusBadge(status, plannedDate){
+  const s=(status||'PENDING').toUpperCase();
+  if(s==='DONE') return '<span class="badge badge-done">✓ Done</span>';
+  if(s==='WIP') return '<span class="badge badge-wip">In Progress</span>';
+  if(s==='NIL') return '<span class="badge badge-nil">N/A</span>';
+  const du = daysUntil(plannedDate);
+  if(du!==null && du<0) return '<span class="badge badge-overdue">⚠ Overdue</span>';
+  return '<span class="badge badge-pending">Pending</span>';
+}
+function isOverdue(a){
+  const s = String(a.status||'').toUpperCase();
+  if (s==='DONE' || s==='NIL') return false;
+  const du = daysUntil(a.planned_date);
+  return du !== null && du < 0;
+}
+function delayCell(a){
+  const s = String(a.status||'').toUpperCase();
+  if (s === 'NIL') return '<span class="delay-none">—</span>';
+  const d = Number(a.delay_days || 0);
+  if (s === 'DONE') {
+    if (d > 0) return '<span class="delay-late">+' + d + 'd late</span>';
+    return '<span class="delay-ontime">On time</span>';
+  }
+  if (d > 0) return '<span class="delay-late">' + d + 'd running</span>';
+  return '<span class="delay-none">—</span>';
+}
+function deptChip(dept){
+  const c = DEPT_COLORS[dept] || {bg:'#EEE',fg:'#666'};
+  return '<span class="dept-chip" style="background:'+c.bg+';color:'+c.fg+'">'+esc(dept)+'</span>';
+}
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function projectLink(name){
+  return 'index.html?project=' + encodeURIComponent(name);
+}
+
+/* ---------------- KPIs ---------------- */
+function renderKpis(acts){
+  const total = acts.length;
+  const done = acts.filter(a => String(a.status).toUpperCase()==='DONE').length;
+  const overdue = acts.filter(isOverdue).length;
+  const wip = acts.filter(a => String(a.status).toUpperCase()==='WIP').length;
+  const avgDelay = (function(){
+    const doneWithDelay = acts.filter(a => String(a.status).toUpperCase()==='DONE' && Number(a.delay_days||0) > 0);
+    if (!doneWithDelay.length) return 0;
+    const sum = doneWithDelay.reduce((s,a)=>s+Number(a.delay_days||0),0);
+    return Math.round(sum/doneWithDelay.length);
+  })();
+  const projectCount = STATE.projects.length;
+  const pct = total ? Math.round((done/total)*100) : 0;
+
+  return '<div class="kpi-grid">' +
+    '<div class="kpi-card"><div class="lbl">Projects</div><div class="val">' + projectCount + '</div></div>' +
+    '<div class="kpi-card"><div class="lbl">Total Activities</div><div class="val">' + total + '</div></div>' +
+    '<div class="kpi-card"><div class="lbl">Completed</div><div class="val">' + done + '</div><div class="sub">' + pct + '% overall</div></div>' +
+    '<div class="kpi-card"><div class="lbl">In Progress</div><div class="val">' + wip + '</div></div>' +
+    '<div class="kpi-card"><div class="lbl">Overdue</div><div class="val ' + (overdue>0?'alert':'') + '">' + overdue + '</div></div>' +
+    '<div class="kpi-card"><div class="lbl">Avg Delay (completed, late only)</div><div class="val ' + (avgDelay>0?'alert':'') + '">' + avgDelay + 'd</div></div>' +
+  '</div>';
+}
+
+/* ---------------- Filtering / sorting ---------------- */
+function applyFiltersAndSort(){
+  let acts = STATE.activities.slice();
+
+  if (STATE.filterProject) acts = acts.filter(a => a.project === STATE.filterProject);
+  if (STATE.filterDept) acts = acts.filter(a => a.dept === STATE.filterDept);
+  if (STATE.filterStatus) {
+    if (STATE.filterStatus === 'OVERDUE') acts = acts.filter(isOverdue);
+    else acts = acts.filter(a => String(a.status).toUpperCase() === STATE.filterStatus);
+  }
+  if (STATE.searchText.trim()) {
+    const q = STATE.searchText.trim().toLowerCase();
+    acts = acts.filter(a =>
+      String(a.project).toLowerCase().includes(q) ||
+      String(a.task).toLowerCase().includes(q) ||
+      String(a.owner_name).toLowerCase().includes(q) ||
+      String(a.dept).toLowerCase().includes(q)
+    );
+  }
+
+  const key = STATE.sortKey;
+  const dir = STATE.sortDir === 'asc' ? 1 : -1;
+  acts.sort(function(a, b){
+    let va = a[key], vb = b[key];
+    if (key === 'seq' || key === 'delay_days') { va = Number(va||0); vb = Number(vb||0); }
+    else { va = String(va==null?'':va); vb = String(vb==null?'':vb); }
+    if (va < vb) return -1 * dir;
+    if (va > vb) return 1 * dir;
+    return 0;
+  });
+  return acts;
+}
+
+function setSort(key){
+  if (STATE.sortKey === key) {
+    STATE.sortDir = STATE.sortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    STATE.sortKey = key;
+    STATE.sortDir = 'asc';
+  }
+  render();
+}
+
+function updateFilter(field, value){
+  STATE[field] = value;
+  render();
+}
+
+/* ---------------- Render ---------------- */
+function sortArrow(key){
+  if (STATE.sortKey !== key) return '';
+  return '<span class="arrow">' + (STATE.sortDir==='asc' ? '▲' : '▼') + '</span>';
+}
+
+function render(){
+  const app = document.getElementById('app');
+  const allActs = STATE.activities;
+
+  if (!STATE.projects.length || !allActs.length){
+    app.innerHTML = '<div class="card"><div class="empty-state">' +
+      '<div class="ico">📭</div><div class="ttl">No data yet</div>' +
+      '<div>Create a project from the workspace view to see it summarized here.</div>' +
+      '</div></div>';
+    return;
+  }
+
+  const depts = Array.from(new Set(allActs.map(a => a.dept))).sort();
+  const filtered = applyFiltersAndSort();
+
+  let rows = '';
+  filtered.forEach(function(a){
+    rows += '<tr class="' + (isOverdue(a) ? 'is-overdue' : '') + '">' +
+      '<td><a href="' + projectLink(a.project) + '" class="proj-name" style="text-decoration:none">' + esc(a.project) + '</a></td>' +
+      '<td>' + deptChip(a.dept) + '</td>' +
+      '<td>' + esc(a.task) + '</td>' +
+      '<td>' + (a.owner_name ? esc(a.owner_name) : '<span style="color:var(--muted)">—</span>') + '</td>' +
+      '<td>' + fmt(a.planned_date) + '</td>' +
+      '<td>' + fmt(a.actual_date) + '</td>' +
+      '<td>' + delayCell(a) + '</td>' +
+      '<td>' + statusBadge(a.status, a.planned_date) + '</td>' +
+      '<td style="font-size:11px;color:var(--muted)">' + (a.reason ? esc(a.reason) : '—') + '</td>' +
+    '</tr>';
+  });
+
+  app.innerHTML =
+    renderKpis(allActs) +
+    '<div class="card">' +
+      '<div class="filters">' +
+        '<select id="f_project" onchange="updateFilter(\'filterProject\', this.value)">' +
+          '<option value="">All Projects</option>' +
+          STATE.projects.map(p => '<option value="' + esc(p.project) + '" ' + (STATE.filterProject===p.project?'selected':'') + '>' + esc(p.project) + '</option>').join('') +
+        '</select>' +
+        '<select id="f_dept" onchange="updateFilter(\'filterDept\', this.value)">' +
+          '<option value="">All Departments</option>' +
+          depts.map(d => '<option value="' + esc(d) + '" ' + (STATE.filterDept===d?'selected':'') + '>' + esc(d) + '</option>').join('') +
+        '</select>' +
+        '<select id="f_status" onchange="updateFilter(\'filterStatus\', this.value)">' +
+          '<option value="">All Statuses</option>' +
+          ['PENDING','WIP','DONE','NIL','OVERDUE'].map(s => '<option value="' + s + '" ' + (STATE.filterStatus===s?'selected':'') + '>' + (s==='OVERDUE'?'Overdue only':s) + '</option>').join('') +
+        '</select>' +
+        '<input type="text" id="f_search" placeholder="Search project, task, owner…" value="' + esc(STATE.searchText) + '" oninput="updateFilter(\'searchText\', this.value)"/>' +
+        '<span class="count">' + filtered.length + ' of ' + allActs.length + ' activities</span>' +
+      '</div>' +
+      '<div style="overflow-x:auto">' +
+      '<table>' +
+        '<thead><tr>' +
+          '<th onclick="setSort(\'project\')">Project' + sortArrow('project') + '</th>' +
+          '<th onclick="setSort(\'dept\')">Dept' + sortArrow('dept') + '</th>' +
+          '<th onclick="setSort(\'task\')">Activity' + sortArrow('task') + '</th>' +
+          '<th onclick="setSort(\'owner_name\')">Owner' + sortArrow('owner_name') + '</th>' +
+          '<th onclick="setSort(\'planned_date\')">Planned' + sortArrow('planned_date') + '</th>' +
+          '<th onclick="setSort(\'actual_date\')">Actual' + sortArrow('actual_date') + '</th>' +
+          '<th onclick="setSort(\'delay_days\')">Delay' + sortArrow('delay_days') + '</th>' +
+          '<th onclick="setSort(\'status\')">Status' + sortArrow('status') + '</th>' +
+          '<th>Reason</th>' +
+        '</tr></thead>' +
+        '<tbody>' + rows + '</tbody>' +
+      '</table>' +
+      '</div>' +
+    '</div>' +
+    '<div style="margin-top:14px;text-align:right"><span class="readonly-tag">👁 Read-only view — click a project name to open its workspace</span></div>';
+}
+
+init();
+</script>
+</body>
+</html>
