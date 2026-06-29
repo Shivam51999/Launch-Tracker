@@ -146,7 +146,29 @@ async function init(){
 
   await loadProjects();
 
-  const projParam = getUrlParam('project');
+  let projParam = getUrlParam('project');
+  const legacyToken = getUrlParam('token'); // backward compatibility with old per-owner links
+
+  // Old links only carried a token, no project name. If we see a bare
+  // token with no project, look up which project it belongs to and which
+  // row(s) it owns, so the old bookmarked links still land somewhere useful
+  // instead of silently dropping the person on the empty project picker.
+  if (legacyToken && !projParam) {
+    const verify = await apiGet('verifytoken', { token: legacyToken });
+    if (verify && verify.ok && verify.row_ids && verify.row_ids.length) {
+      // row_id format is "ProjectName__seq" — recover the project name from it.
+      const rid = String(verify.row_ids[0]);
+      const idx = rid.lastIndexOf('__');
+      if (idx !== -1) projParam = rid.substring(0, idx);
+    }
+    if (!projParam) {
+      toast("That link's token was not recognized, or its project could not be determined. Showing the project list instead.");
+    }
+  }
+  if (legacyToken && !STATE.myToken) {
+    STATE.myToken = legacyToken; // will be verified/applied below via tryUnlock
+  }
+
   if (projParam) {
     STATE.currentProject = projParam;
     await loadProjectActivities(projParam);
@@ -248,9 +270,9 @@ function canEditRow(a){
 
 /* ---------------- Project picker (entry point) ---------------- */
 function renderProjectPicker(){
-  document.getElementById('topbarActions').innerHTML = STATE.isAdmin
-    ? '<button class="btn btn-primary" onclick="openCreateProject()">+ New Launch Project</button>'
-    : '';
+  document.getElementById('topbarActions').innerHTML =
+    '<a class="btn btn-ghost on-dark btn-sm" href="summary.html" style="text-decoration:none">📊 Executive Summary</a>' +
+    (STATE.isAdmin ? '<button class="btn btn-primary" onclick="openCreateProject()">+ New Launch Project</button>' : '');
   const app = document.getElementById('app');
   if(!apiConfigured()){
     app.innerHTML = '<div class="card"><div class="empty-state">' +
@@ -377,9 +399,9 @@ function renderReminderBanner(acts){
 
 /* ---------------- Project view (the unified shared table) ---------------- */
 function renderProjectView(){
-  document.getElementById('topbarActions').innerHTML = STATE.isAdmin
-    ? '<button class="btn btn-ghost on-dark btn-sm" onclick="backToPicker()">← All Projects</button>'
-    : '';
+  document.getElementById('topbarActions').innerHTML =
+    '<a class="btn btn-ghost on-dark btn-sm" href="summary.html" style="text-decoration:none">📊 Executive Summary</a>' +
+    (STATE.isAdmin ? '<button class="btn btn-ghost on-dark btn-sm" onclick="backToPicker()">← All Projects</button>' : '');
   const app = document.getElementById('app');
   const acts = STATE.activities.slice().sort(function(a,b){ return Number(a.seq)-Number(b.seq); });
   const pr = projectProgress(acts);
